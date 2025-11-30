@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<title>Crystal Rush - Laptop + VR</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="stylesheet" href="style4.css"/>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://threejs.org/build/three.module.js",
+    "three/addons/": "https://threejs.org/examples/jsm/"
+  }
+}
+</script>
+
+<style>
+  /* ===== PORTADA ===== */
+  #portada {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(140deg, #020024, #090979, #00d4ff);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    text-align: center;
+    padding: 40px;
+    font-family: Arial, sans-serif;
+    z-index: 1000;
+  }
+
+  #portada h1 {
+    font-size: 3rem;
+    margin-bottom: 10px;
+  }
+
+  #portada h2 {
+    margin-top: 30px;
+  }
+
+  #portada ul {
+    text-align: left;
+    margin-top: 10px;
+    font-size: 1.2rem;
+  }
+
+  #startBtn {
+    margin-top: 40px;
+    padding: 15px 40px;
+    font-size: 1.5rem;
+    background: #00e4ff;
+    color: black;
+    border: none;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: 0.3s;
+  }
+
+  #startBtn:hover {
+    background: white;
+    transform: scale(1.1);
+  }
+
+  /* Canvas juego oculto hasta iniciar */
+  #scene {
+    display: none;
+  }
+</style>
+
+</head>
+<body style="margin:0;overflow:hidden;background:black;">
+
+<!-- ======================= PORTADA ======================= -->
+<div id="portada">
+  <h1>✨ CRYSTAL RUSH VR ✨</h1>
+  <p>Una aventura 3D inmersiva para Laptop y VR</p>
+
+  <h2>🎮 Instrucciones</h2>
+  <ul>
+    <li>W A S D → Mover personaje</li>
+    <li>Mouse → Girar cámara</li>
+    <li>Recolecta todos los cristales</li>
+    <li>Evita a los enemigos o perderás vidas</li>
+    <li>Compatible con VR (Meta Quest / WebXR)</li>
+  </ul>
+
+  <h2>👥 Integrantes del equipo</h2>
+  <ul>
+    <li>✨ Daniela Lilian Gómez Pérez</li>
+    <li>✨ </li>
+  </ul>
+
+  <button id="startBtn">🚀 Iniciar Juego</button>
+</div>
+
+<!-- =============== JUEGO (se muestra después) =============== -->
+<canvas id="scene"></canvas>
+
+<div id="hud">
+  <div class="badge"><b>💎</b> <span id="score">0</span></div>
+  <div class="badge"><b>♥</b> <span id="lives">3</span></div>
+</div>
+<div class="badge"><b>⏳</b> <span id="time">60</span>s</div>
+
+<script>
+  // Ocultar portada y mostrar juego
+  document.getElementById("startBtn").addEventListener("click", () => {
+    document.getElementById("portada").style.display = "none";
+    document.getElementById("scene").style.display = "block";
+  });
+</script>
+<!-- ===== PANTALLA DE FIN DEL JUEGO ===== -->
+<div id="endScreen" style="
+  display:none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.8);
+  color: white;
+  font-family: Arial;
+  text-align: center;
+  padding-top: 12%;
+  z-index: 2000;
+">
+  <h1 id="endMessage" style="font-size: 3rem;"></h1>
+  <button id="restartBtn" style="
+    margin-top: 40px;
+    padding: 15px 40px;
+    font-size: 1.5rem;
+    background: #00e4ff;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  ">🔁 Reiniciar</button>
+</div>
+
+
+<script type="module" src="main4.js"></script>
+</body>
+</html>
