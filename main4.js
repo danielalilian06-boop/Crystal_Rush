@@ -13,6 +13,7 @@ if (startButton) {
     gameStarted = true;
     startButton.style.display = "none";
 
+    // 👉 REPRODUCIR AUDIO CUANDO EMPIECE EL JUEGO
     if (backgroundMusic) {
       backgroundMusic.play();
     }
@@ -94,7 +95,7 @@ const endMessage = document.getElementById('endMessage');
 const restartBtn = document.getElementById('restartBtn');
 
 function endGame(message) {
-  if (gameOver || !gameStarted) return;
+  if (gameOver || !gameStarted) return;   // <<<<<< NUEVA PROTECCIÓN
   gameOver = true;
   endMessage.textContent = message;
   if (endScreen) endScreen.style.display = 'block';
@@ -104,7 +105,7 @@ if (restartBtn) {
   restartBtn.addEventListener('click', () => location.reload());
 }
 
-// ========= INPUT =========
+// ========= INPUT (WASD) =========
 const keys = { w: false, a: false, s: false, d: false };
 document.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
 document.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
@@ -137,7 +138,8 @@ let backgroundMusic;
     (buffer) => {
       backgroundMusic.setBuffer(buffer);
       backgroundMusic.setLoop(true);
-      backgroundMusic.setVolume(0.7);
+      backgroundMusic.setVolume(0.7); // volumen
+      // ⚠️ solo se reproduce cuando gameStarted = true
     }
   );
 }
@@ -185,7 +187,7 @@ for (let i = 0; i < INITIAL_ENEMIES; i++) {
 
 // ========= TIMER =========
 const timerInterval = setInterval(() => {
-  if (gameOver || !gameStarted) return;
+  if (gameOver || !gameStarted) return;  // <<<< NUEVA PROTECCIÓN
   timeLeft--;
   if (timeEl) timeEl.textContent = timeLeft;
   if (timeLeft <= 0) endGame("⛔ ¡Tiempo agotado!");
@@ -193,31 +195,6 @@ const timerInterval = setInterval(() => {
 
 function dist2D(a, b) {
   return Math.hypot(a.x - b.x, a.z - b.z);
-}
-
-// =====================================================
-// ✅ VR CONTROLLERS (JOYSTICK MOVEMENT)
-// =====================================================
-
-const controller = renderer.xr.getController(0);
-player.add(controller);
-
-let vrMoveX = 0;
-let vrMoveZ = 0;
-
-function updateVRControllers() {
-  const session = renderer.xr.getSession();
-  if (!session) return;
-
-  for (const source of session.inputSources) {
-    if (!source.gamepad) continue;
-
-    const gp = source.gamepad;
-    const axes = gp.axes;
-
-    vrMoveX = axes[2] || 0;
-    vrMoveZ = axes[3] || 0;
-  }
 }
 
 // ========= GAME LOOP =========
@@ -235,35 +212,64 @@ function update() {
 
   const dt = clock.getDelta();
 
-  // rotation
+  // --- MOUSE LOOK ROTATION (Para cuando no estás en VR) ---
   camera.rotation.order = "YXZ";
   camera.rotation.y = yaw;
   camera.rotation.x = pitch;
 
-  // WASD
+  // -------------------------------------
+  // 🚀 MOVIMIENTO: WASD Y CONTROLADORES VR
+  // -------------------------------------
   const speed = 3.5 * dt;
-  let mx = 0, mz = 0;
+  let mx = 0, mz = 0; // Vectores de movimiento mezclados
+
+  // 1. INPUT DE CONTROLADORES VR
+  // Procesa ambos controladores (índices 0 y 1)
+  for (let i = 0; i < 2; i++) {
+    const controller = renderer.xr.getController(i);
+
+    if (controller && controller.userData.gamepad) {
+      const gamepad = controller.userData.gamepad;
+      // Por convención, axes[0] es el eje X (lateral) y axes[1] es el eje Y (profundidad)
+      const xAxis = gamepad.axes[0];
+      const yAxis = gamepad.axes[1];
+
+      // Verificar si hay un movimiento significativo en el joystick/trackpad (evitar drift)
+      if (Math.hypot(xAxis, yAxis) > 0.1) {
+        // Asignar el input del joystick/trackpad
+        mx += xAxis; // Lateral (X)
+        mz += yAxis; // Profundidad (Y)
+        break; // Usar el movimiento del primer controlador encontrado
+      }
+    }
+  }
+
+  // 2. INPUT DE TECLADO (WASD)
   if (keys.w) mz -= 1;
   if (keys.s) mz += 1;
   if (keys.a) mx -= 1;
   if (keys.d) mx += 1;
 
-  // ========= VR JOYSTICK MOVEMENT =========
-  updateVRControllers();
-  if (Math.abs(vrMoveX) > 0.1 || Math.abs(vrMoveZ) > 0.1) {
-    mx += vrMoveX;
-    mz += vrMoveZ;
-  }
-
-  // Normalize movement
+  // 3. APLICAR MOVIMIENTO
   if (mx !== 0 || mz !== 0) {
+    // Normalizar el vector de movimiento (para que WASD + VR no sea más rápido)
     const len = Math.hypot(mx, mz);
     mx /= len; mz /= len;
-    const cos = Math.cos(yaw);
-    const sin = Math.sin(yaw);
+
+    // Determinar la dirección de movimiento
+    // Usamos 'yaw' de la cámara (headset) para dirigir el movimiento
+    const effectiveYaw = renderer.xr.isPresenting ? camera.rotation.y : yaw; 
+    
+    const cos = Math.cos(effectiveYaw);
+    const sin = Math.sin(effectiveYaw);
+
+    // Aplicar el movimiento relativo a la dirección a la que mira el jugador/cámara
     camera.position.x += (mx * cos - mz * sin) * speed;
     camera.position.z += (mx * sin + mz * cos) * speed;
   }
+  // -------------------------------------
+  // 🛑 FIN MOVIMIENTO
+  // -------------------------------------
 
   // rotate crystals
   crystals.forEach(c => c.rotation.y += 0.03);
