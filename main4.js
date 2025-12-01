@@ -13,7 +13,6 @@ if (startButton) {
     gameStarted = true;
     startButton.style.display = "none";
 
-    // 👉 REPRODUCIR AUDIO CUANDO EMPIECE EL JUEGO
     if (backgroundMusic) {
       backgroundMusic.play();
     }
@@ -95,7 +94,7 @@ const endMessage = document.getElementById('endMessage');
 const restartBtn = document.getElementById('restartBtn');
 
 function endGame(message) {
-  if (gameOver || !gameStarted) return;   // <<<<<< NUEVA PROTECCIÓN
+  if (gameOver || !gameStarted) return;
   gameOver = true;
   endMessage.textContent = message;
   if (endScreen) endScreen.style.display = 'block';
@@ -138,8 +137,7 @@ let backgroundMusic;
     (buffer) => {
       backgroundMusic.setBuffer(buffer);
       backgroundMusic.setLoop(true);
-      backgroundMusic.setVolume(0.7); // volumen
-      // ⚠️ solo se reproduce cuando gameStarted = true
+      backgroundMusic.setVolume(0.7);
     }
   );
 }
@@ -187,7 +185,7 @@ for (let i = 0; i < INITIAL_ENEMIES; i++) {
 
 // ========= TIMER =========
 const timerInterval = setInterval(() => {
-  if (gameOver || !gameStarted) return;  // <<<< NUEVA PROTECCIÓN
+  if (gameOver || !gameStarted) return;
   timeLeft--;
   if (timeEl) timeEl.textContent = timeLeft;
   if (timeLeft <= 0) endGame("⛔ ¡Tiempo agotado!");
@@ -195,6 +193,31 @@ const timerInterval = setInterval(() => {
 
 function dist2D(a, b) {
   return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+// =====================================================
+// ✅ VR CONTROLLERS (JOYSTICK MOVEMENT)
+// =====================================================
+
+const controller = renderer.xr.getController(0);
+player.add(controller);
+
+let vrMoveX = 0;
+let vrMoveZ = 0;
+
+function updateVRControllers() {
+  const session = renderer.xr.getSession();
+  if (!session) return;
+
+  for (const source of session.inputSources) {
+    if (!source.gamepad) continue;
+
+    const gp = source.gamepad;
+    const axes = gp.axes;
+
+    vrMoveX = axes[2] || 0;
+    vrMoveZ = axes[3] || 0;
+  }
 }
 
 // ========= GAME LOOP =========
@@ -205,7 +228,7 @@ function animate() {
 }
 
 function update() {
-  if (gameOver || !gameStarted) {  
+  if (gameOver || !gameStarted) {
     renderer.render(scene, camera);
     return;
   }
@@ -225,6 +248,14 @@ function update() {
   if (keys.a) mx -= 1;
   if (keys.d) mx += 1;
 
+  // ========= VR JOYSTICK MOVEMENT =========
+  updateVRControllers();
+  if (Math.abs(vrMoveX) > 0.1 || Math.abs(vrMoveZ) > 0.1) {
+    mx += vrMoveX;
+    mz += vrMoveZ;
+  }
+
+  // Normalize movement
   if (mx !== 0 || mz !== 0) {
     const len = Math.hypot(mx, mz);
     mx /= len; mz /= len;
