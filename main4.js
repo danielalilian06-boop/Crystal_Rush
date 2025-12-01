@@ -223,7 +223,7 @@ function update() {
   const speed = 3.5 * dt;
   let mx = 0, mz = 0; // Vectores de movimiento mezclados
 
-  // 1. INPUT DE CONTROLADORES VR
+  // 1. INPUT DE CONTROLADORES VR (Siempre habilitado)
   // Procesa ambos controladores (índices 0 y 1)
   for (let i = 0; i < 2; i++) {
     const controller = renderer.xr.getController(i);
@@ -245,10 +245,13 @@ function update() {
   }
 
   // 2. INPUT DE TECLADO (WASD)
-  if (keys.w) mz -= 1;
-  if (keys.s) mz += 1;
-  if (keys.a) mx -= 1;
-  if (keys.d) mx += 1;
+  // 🛑 SOLO SE EJECUTA SI NO ESTAMOS EN MODO VR (renderer.xr.isPresenting es false)
+  if (!renderer.xr.isPresenting) {
+    if (keys.w) mz -= 1;
+    if (keys.s) mz += 1;
+    if (keys.a) mx -= 1;
+    if (keys.d) mx += 1;
+  }
 
   // 3. APLICAR MOVIMIENTO
   if (mx !== 0 || mz !== 0) {
