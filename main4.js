@@ -50,7 +50,7 @@ pmremGenerator.compileEquirectangularShader();
 
 new RGBELoader()
   .setPath('assets/hdr/')
-  .load('table_mountain_2_puresky_8k.hdr', (hdrTexture) => {
+  .load('assets/hdr/table_mountain_2_puresky_8k.hdr', (hdrTexture) => {
     const envMap = pmremGenerator.fromEquirectangular(hdrTexture).texture;
     scene.environment = envMap;
     scene.background = hdrTexture;
