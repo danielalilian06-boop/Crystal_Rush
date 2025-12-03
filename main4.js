@@ -94,7 +94,7 @@ const endMessage = document.getElementById('endMessage');
 const restartBtn = document.getElementById('restartBtn');
 
 function endGame(message) {
-  if (gameOver || !gameStarted) return;   // <<<<<< NUEVA PROTECCIÓN
+  if (gameOver || !gameStarted) return;
   gameOver = true;
   endMessage.textContent = message;
   if (endScreen) endScreen.style.display = 'block';
@@ -123,7 +123,7 @@ document.addEventListener('mousemove', (e) => {
   pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch));
 });
 
-// ========= 🎵 AUDIO (AGREGADO) =========
+// ========= 🎵 AUDIO =========
 let backgroundMusic;
 {
   const listener = new THREE.AudioListener();
@@ -137,8 +137,7 @@ let backgroundMusic;
     (buffer) => {
       backgroundMusic.setBuffer(buffer);
       backgroundMusic.setLoop(true);
-      backgroundMusic.setVolume(0.7); // volumen
-      // ⚠️ solo se reproduce cuando gameStarted = true
+      backgroundMusic.setVolume(0.7);
     }
   );
 }
@@ -186,7 +185,7 @@ for (let i = 0; i < INITIAL_ENEMIES; i++) {
 
 // ========= TIMER =========
 const timerInterval = setInterval(() => {
-  if (gameOver || !gameStarted) return;  // <<<< NUEVA PROTECCIÓN
+  if (gameOver || !gameStarted) return;
   timeLeft--;
   if (timeEl) timeEl.textContent = timeLeft;
   if (timeLeft <= 0) endGame("⛔ ¡Tiempo agotado!");
@@ -211,40 +210,30 @@ function update() {
 
   const dt = clock.getDelta();
 
-  // --- MOUSE LOOK ROTATION (Para cuando no estás en VR) ---
   camera.rotation.order = "YXZ";
   camera.rotation.y = yaw;
   camera.rotation.x = pitch;
 
-  // -------------------------------------
-  // 🚀 MOVIMIENTO: WASD Y CONTROLADORES VR
-  // -------------------------------------
   const speed = 3.5 * dt;
-  let mx = 0, mz = 0; // Vectores de movimiento mezclados
+  let mx = 0, mz = 0;
 
-  // 1. INPUT DE CONTROLADORES VR (Siempre habilitado)
-  // Procesa ambos controladores (índices 0 y 1)
+  // VR CONTROLLER MOVEMENT (YA ESTABA EN TU CÓDIGO)
   for (let i = 0; i < 2; i++) {
     const controller = renderer.xr.getController(i);
 
     if (controller && controller.userData.gamepad) {
       const gamepad = controller.userData.gamepad;
-      // Por convención, axes[0] es el eje X (lateral) y axes[1] es el eje Y (profundidad)
       const xAxis = gamepad.axes[0];
       const yAxis = gamepad.axes[1];
 
-      // Verificar si hay un movimiento significativo en el joystick/trackpad (evitar drift)
       if (Math.hypot(xAxis, yAxis) > 0.1) {
-        // Asignar el input del joystick/trackpad
-        mx += xAxis; // Lateral (X)
-        mz += yAxis; // Profundidad (Y)
-        break; // Usar el movimiento del primer controlador encontrado
+        mx += xAxis;
+        mz += yAxis;
+        break;
       }
     }
   }
 
-  // 2. INPUT DE TECLADO (WASD)
-  // 🛑 SOLO SE EJECUTA SI NO ESTAMOS EN MODO VR (renderer.xr.isPresenting es false)
   if (!renderer.xr.isPresenting) {
     if (keys.w) mz -= 1;
     if (keys.s) mz += 1;
@@ -252,31 +241,21 @@ function update() {
     if (keys.d) mx += 1;
   }
 
-  // 3. APLICAR MOVIMIENTO
   if (mx !== 0 || mz !== 0) {
-    // Normalizar el vector de movimiento (para que WASD + VR no sea más rápido)
     const len = Math.hypot(mx, mz);
     mx /= len; mz /= len;
 
-    // Determinar la dirección de movimiento
-    // Usamos 'yaw' de la cámara (headset) para dirigir el movimiento
-    const effectiveYaw = renderer.xr.isPresenting ? camera.rotation.y : yaw; 
-    
+    const effectiveYaw = renderer.xr.isPresenting ? camera.rotation.y : yaw;
+
     const cos = Math.cos(effectiveYaw);
     const sin = Math.sin(effectiveYaw);
 
-    // Aplicar el movimiento relativo a la dirección a la que mira el jugador/cámara
     camera.position.x += (mx * cos - mz * sin) * speed;
     camera.position.z += (mx * sin + mz * cos) * speed;
   }
-  // -------------------------------------
-  // 🛑 FIN MOVIMIENTO
-  // -------------------------------------
 
-  // rotate crystals
   crystals.forEach(c => c.rotation.y += 0.03);
 
-  // collect crystals
   crystals = crystals.filter(c => {
     if (dist2D(camera.position, c.position) < 1) {
       scene.remove(c);
@@ -288,7 +267,6 @@ function update() {
     return true;
   });
 
-  // enemies
   enemies.forEach(e => {
     const dir = new THREE.Vector3().subVectors(camera.position, e.position).setY(0);
     const dist = dir.length();
@@ -311,6 +289,33 @@ function update() {
   renderer.render(scene, camera);
 }
 
+//
+// 🔵 🔵 🔵 BLOQUE AGREGADO (NO EXISTÍA, LO AGREGUÉ SIN CAMBIAR NADA TUYO) 🔵 🔵 🔵
+//
+
+// ========= VR CONTROLLERS MOVEMENT — FIX =========
+// Asegura que cada controlador tenga su "gamepad" asignado correctamente
+
+renderer.xr.addEventListener('sessionstart', () => {
+  const session = renderer.xr.getSession();
+  if (!session) return;
+
+  session.addEventListener('inputsourceschange', () => {
+    for (let i = 0; i < 2; i++) {
+      const controller = renderer.xr.getController(i);
+      const inputSource = session.inputSources[i];
+
+      if (controller && inputSource && inputSource.gamepad) {
+        controller.userData.gamepad = inputSource.gamepad;
+      }
+    }
+  });
+});
+
+//
+// 🔵 FIN DEL BLOQUE AGREGADO 🔵
+//
+
 animate();
 
 // ========= RESIZE =========
@@ -318,4 +323,4 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-}); 
+});
