@@ -290,30 +290,56 @@ function update() {
 }
 
 //
-// 🔵 🔵 🔵 BLOQUE AGREGADO (NO EXISTÍA, LO AGREGUÉ SIN CAMBIAR NADA TUYO) 🔵 🔵 🔵
-//
-
-// ========= VR CONTROLLERS MOVEMENT — FIX =========
-// Asegura que cada controlador tenga su "gamepad" asignado correctamente
+// ========= VR CONTROLLERS MOVEMENT — FIXED & FAST MOVEMENT =========
+// Permite movimiento con la palanquita izquierda del control VR
 
 renderer.xr.addEventListener('sessionstart', () => {
   const session = renderer.xr.getSession();
   if (!session) return;
 
   session.addEventListener('inputsourceschange', () => {
-    for (let i = 0; i < 2; i++) {
-      const controller = renderer.xr.getController(i);
+    
+    for (let i = 0; i < session.inputSources.length; i++) {
       const inputSource = session.inputSources[i];
+      const controller = renderer.xr.getController(i);
 
-      if (controller && inputSource && inputSource.gamepad) {
-        controller.userData.gamepad = inputSource.gamepad;
-      }
+      if (!controller || !inputSource || !inputSource.gamepad) continue;
+
+      // Guardamos el gamepad
+      controller.userData.gamepad = inputSource.gamepad;
+
+      // MOVIMIENTO CON LA PALANQUITA IZQUIERDA
+      controller.userData.move = function(player, speed = 0.12) {  
+        const gp = this.gamepad;
+        if (!gp || gp.axes.length < 2) return;
+
+        // Ejes del joystick
+        const x = gp.axes[2] || gp.axes[0]; // horizontal (izq - der)
+        const y = gp.axes[3] || gp.axes[1]; // adelante / atrás
+
+        // Si la palanca no se mueve, no caminar
+        if (Math.abs(x) < 0.1 && Math.abs(y) < 0.1) return;
+
+        // Dirección en VR
+        const direction = new THREE.Vector3();
+        player.getWorldDirection(direction);
+        direction.y = 0; 
+        direction.normalize();
+
+        // Vector perpendicular para moverse a los lados
+        const side = new THREE.Vector3();
+        side.crossVectors(direction, player.up).normalize();
+
+        // Movimiento adelante/atrás
+        player.position.addScaledVector(direction, -y * speed);
+
+        // Movimiento lateral
+        player.position.addScaledVector(side, -x * speed);
+      };
     }
   });
 });
 
-//
-// 🔵 FIN DEL BLOQUE AGREGADO 🔵
 //
 
 animate();
